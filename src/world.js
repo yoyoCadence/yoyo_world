@@ -52,13 +52,14 @@ export class World {
     return c.data[lx + CHUNK * (lz + CHUNK * y)];
   }
 
+  /** Sets a block; returns false (and changes nothing) outside the editable height or when it is already that block. */
   setBlock(x, y, z, id) {
-    this.setBlocks([[x, y, z, id]]);
+    return this.setBlocks([[x, y, z, id]]) > 0;
   }
 
   /**
    * Writes many blocks, then rebuilds each affected chunk once (a prefab of a few hundred blocks would
-   * otherwise rebuild the same chunks hundreds of times). Entries are [x, y, z, id]. Returns how many were written.
+   * otherwise rebuild the same chunks hundreds of times). Entries are [x, y, z, id]. Returns how many were written; a block that already has that id, or lies outside the editable height, is skipped.
    */
   setBlocks(list) {
     const dirty = new Set();
@@ -69,6 +70,7 @@ export class World {
       const c = this.ensureData(cx, cz);
       const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
       const i = lx + CHUNK * (lz + CHUNK * y);
+      if (c.data[i] === id) continue;
       c.data[i] = id;
       let edits = this.edits.get(key(cx, cz));
       if (!edits) this.edits.set(key(cx, cz), (edits = new Map()));
