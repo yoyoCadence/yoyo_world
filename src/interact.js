@@ -70,7 +70,8 @@ export class Interact {
 
   tryBreak() {
     if (!this.hit) return;
-    this.world.setBlock(this.hit.x, this.hit.y, this.hit.z, AIR);
+    // the bottom layer cannot be dug: no swing, no cooldown
+    if (!this.world.setBlock(this.hit.x, this.hit.y, this.hit.z, AIR)) return;
     this.cooldown = 0.24;
     if (this.onPlaceOrBreak) this.onPlaceOrBreak('break');
   }
@@ -86,7 +87,7 @@ export class Interact {
       z + 1 > p.z - w && z < p.z + w &&
       y + 1 > p.y && y < p.y + PLAYER.height;
     if (overlap) return;
-    this.world.setBlock(x, y, z, this.selected);
+    if (!this.world.setBlock(x, y, z, this.selected)) return;   // above the build limit
     this.cooldown = 0.24;
     if (this.onPlaceOrBreak) this.onPlaceOrBreak('place');
   }
