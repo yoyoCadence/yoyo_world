@@ -54,32 +54,45 @@ export class World {
 
   /** Sets a block; returns false (and changes nothing) outside the editable height or when it is already that block. */
   setBlock(x, y, z, id) {
-    if (y < 1 || y >= WORLD_H) return false;
-    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
-    const c = this.ensureData(cx, cz);
-    const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
-    const i = lx + CHUNK * (lz + CHUNK * y);
-    if (c.data[i] === id) return false;
-    c.data[i] = id;
-    let edits = this.edits.get(key(cx, cz));
-    if (!edits) this.edits.set(key(cx, cz), (edits = new Map()));
-    edits.set(i, id);
-    this.editVersion++;
-    // 受影响区块(含 AO 跨界)立即重建
-    const dirty = new Set([key(cx, cz)]);
-    if (lx <= 0) dirty.add(key(cx - 1, cz));
-    if (lx >= CHUNK - 1) dirty.add(key(cx + 1, cz));
-    if (lz <= 0) dirty.add(key(cx, cz - 1));
-    if (lz >= CHUNK - 1) dirty.add(key(cx, cz + 1));
-    if (lx <= 0 && lz <= 0) dirty.add(key(cx - 1, cz - 1));
-    if (lx <= 0 && lz >= CHUNK - 1) dirty.add(key(cx - 1, cz + 1));
-    if (lx >= CHUNK - 1 && lz <= 0) dirty.add(key(cx + 1, cz - 1));
-    if (lx >= CHUNK - 1 && lz >= CHUNK - 1) dirty.add(key(cx + 1, cz + 1));
+    return this.setBlocks([[x, y, z, id]]) > 0;
+  }
+
+  /**
+   * Writes many blocks, then rebuilds each affected chunk once (a prefab of a few hundred blocks would
+   * otherwise rebuild the same chunks hundreds of times). Entries are [x, y, z, id]. Returns how many were written; a block that already has that id, or lies outside the editable height, is skipped.
+   */
+  setBlocks(list) {
+    const dirty = new Set();
+    let written = 0;
+    for (const [x, y, z, id] of list) {
+      if (y < 1 || y >= WORLD_H) continue;
+      const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+      const c = this.ensureData(cx, cz);
+      const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
+      const i = lx + CHUNK * (lz + CHUNK * y);
+      if (c.data[i] === id) continue;
+      c.data[i] = id;
+      let edits = this.edits.get(key(cx, cz));
+      if (!edits) this.edits.set(key(cx, cz), (edits = new Map()));
+      edits.set(i, id);
+      written++;
+      // 受影响区块(含 AO 跨界)
+      dirty.add(key(cx, cz));
+      if (lx <= 0) dirty.add(key(cx - 1, cz));
+      if (lx >= CHUNK - 1) dirty.add(key(cx + 1, cz));
+      if (lz <= 0) dirty.add(key(cx, cz - 1));
+      if (lz >= CHUNK - 1) dirty.add(key(cx, cz + 1));
+      if (lx <= 0 && lz <= 0) dirty.add(key(cx - 1, cz - 1));
+      if (lx <= 0 && lz >= CHUNK - 1) dirty.add(key(cx - 1, cz + 1));
+      if (lx >= CHUNK - 1 && lz <= 0) dirty.add(key(cx + 1, cz - 1));
+      if (lx >= CHUNK - 1 && lz >= CHUNK - 1) dirty.add(key(cx + 1, cz + 1));
+    }
+    if (written) this.editVersion++;
     for (const k of dirty) {
       const cc = this.chunks.get(k);
       if (cc && cc.mesh !== undefined) this.remesh(cc);
     }
-    return true;
+    return written;
   }
 
   neighborsReady(cx, cz) {

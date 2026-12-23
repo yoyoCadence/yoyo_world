@@ -21,6 +21,7 @@ import { Hand } from './hand.js';
 import { UI } from './ui.js';
 import { loadEdits, saveEdits } from './save.js';
 import { capturePhoto } from './photo.js';
+import { lighthouse, LIGHTHOUSE_RADIUS, LIGHTHOUSE_HEIGHT } from './prefabs.js';
 
 const TEST_MODE = location.search.includes('test');
 
@@ -113,6 +114,20 @@ const handMaterial = new THREE.MeshBasicMaterial({ map: atlasTexture, vertexColo
 const hand = new Hand(camera, handMaterial);
 
 let photoRequested = false;
+
+// B: a lighthouse on the block you are looking at
+function buildLighthouse() {
+  const hit = interact.hit;
+  if (!hit) return ui.flash('看着地面再按 B');
+  const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
+  const p = player.pos;
+  const near = Math.hypot(p.x - (x + 0.5), p.z - (z + 0.5)) < LIGHTHOUSE_RADIUS + 1.5;
+  const overlapsHeight = p.y + 1.8 > y && p.y < y + LIGHTHOUSE_HEIGHT;
+  if (near && overlapsHeight) return ui.flash('离得太近了，退后几步再盖');
+  world.setBlocks(lighthouse(x, y, z));
+  hand.swing();
+  ui.flash('落日灯塔建好了');
+}
 const HOTBAR = [GRASS, DIRT, STONE, SAND, LOG, PLANKS, LEAVES, GLOW, SNOW];
 const ui = new UI(HOTBAR, atlasCanvas);
 interact.selected = HOTBAR[0];
@@ -132,6 +147,7 @@ controls.onKey = (code) => {
   }
   if (code === 'KeyF' && started) player.launch();
   if (code === 'KeyP' && started) photoRequested = true;
+  if (code === 'KeyB' && started) buildLighthouse();
 };
 interact.onPlaceOrBreak = () => hand.swing();
 controls.onLockChange = (locked) => {
