@@ -130,7 +130,10 @@ test('setBlocks writes a whole build and rebuilds each touched chunk once', () =
 
   const build = lighthouse(8, 60, 8); // fits inside chunk (0,0), away from its edges
   const before = world.editVersion;
-  assert.equal(world.setBlocks(build), build.length);
+  const changes = build.filter(([x, y, z, id]) => world.getBlock(x, y, z) !== id).length; // air already there is skipped
+  assert.ok(changes > 0 && changes <= build.length);
+  assert.equal(world.setBlocks(build), changes);
+  assert.equal(world.setBlocks(build), 0); // a second time changes nothing and is no edit
   assert.equal(world.editVersion, before + 1);
   assert.equal(rebuilds, 1);
   assert.equal(world.getBlock(8, 77, 8), STONE); // the cap
