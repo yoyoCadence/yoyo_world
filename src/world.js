@@ -22,6 +22,8 @@ export class World {
     this.scene = scene;
     this.materials = materials; // [terrainMat, glowMat]
     this.chunks = new Map();    // key -> { cx, cz, data, mesh, dirty }
+    // Player edits survive chunk unloading: key -> Map(index -> block id), replayed on regeneration
+    this.edits = new Map();
     this.getBlock = this.getBlock.bind(this);
   }
 
@@ -30,7 +32,10 @@ export class World {
   ensureData(cx, cz) {
     let c = this.chunks.get(key(cx, cz));
     if (!c) {
-      c = { cx, cz, data: genChunkData(cx, cz), mesh: null, dirty: true };
+      const data = genChunkData(cx, cz);
+      const edits = this.edits.get(key(cx, cz));
+      if (edits) for (const [i, id] of edits) data[i] = id;
+      c = { cx, cz, data, mesh: null, dirty: true };
       this.chunks.set(key(cx, cz), c);
     }
     return c;
@@ -51,7 +56,11 @@ export class World {
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
     const c = this.ensureData(cx, cz);
     const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
-    c.data[lx + CHUNK * (lz + CHUNK * y)] = id;
+    const i = lx + CHUNK * (lz + CHUNK * y);
+    c.data[i] = id;
+    let edits = this.edits.get(key(cx, cz));
+    if (!edits) this.edits.set(key(cx, cz), (edits = new Map()));
+    edits.set(i, id);
     // 受影响区块(含 AO 跨界)立即重建
     const dirty = new Set([key(cx, cz)]);
     if (lx <= 0) dirty.add(key(cx - 1, cz));

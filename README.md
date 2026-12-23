@@ -23,6 +23,7 @@
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # 產物在 dist/
+npm test         # 單元測試（node --test，不需瀏覽器）
 ```
 
 ## 玩法
@@ -45,6 +46,7 @@ npm run build    # 產物在 dist/
 - `src/water.js` — 海面著色器：波紋法線、菲涅爾反射、通向地平線的日光路
 - `src/materials.js` — 給標準材質注入方向性霧效（朝陽金 / 背陽粉紫）
 - `src/main.js` — 裝配 + 後處理（UnrealBloom、調色暗角、ACES）
+- `test/unit/` — 單元測試：方塊修改在區塊卸載後保留、高速滑翔不穿牆
 - `test/` — puppeteer 無頭自檢腳本（截圖 + 互動測試），`node test/shot.mjs`
 
 貼圖全部由 canvas 程序化生成，沒有外部素材。

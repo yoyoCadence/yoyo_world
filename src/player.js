@@ -6,6 +6,8 @@ export const MODE = { GLIDE: 'glide', WALK: 'walk' };
 
 const _fwd = new THREE.Vector3();
 const _target = new THREE.Vector3();
+// Longest move per collision sub-step (blocks); below the 0.6 player width so walls can't be skipped
+const MAX_STEP = 0.45;
 
 export class Player {
   constructor(world) {
@@ -166,7 +168,23 @@ export class Player {
     return false;
   }
 
+  /**
+   * Fast glides cover up to ~2.4 blocks in one frame, enough to step straight through a one-block wall.
+   * Split the move so no sub-step travels more than MAX_STEP on any axis.
+   */
   moveAndCollide(dt) {
+    const v = this.vel;
+    const reach = Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) * dt;
+    const steps = Math.min(16, Math.max(1, Math.ceil(reach / MAX_STEP)));
+    let grounded = false;
+    for (let i = 0; i < steps; i++) {
+      this.moveStep(dt / steps);
+      grounded = grounded || this.onGround;
+    }
+    this.onGround = grounded;
+  }
+
+  moveStep(dt) {
     const p = this.pos, v = this.vel;
     this.onGround = false;
     const w = PLAYER.halfW;
