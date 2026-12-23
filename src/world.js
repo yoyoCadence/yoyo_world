@@ -24,6 +24,7 @@ export class World {
     this.chunks = new Map();    // key -> { cx, cz, data, mesh, dirty }
     // Player edits survive chunk unloading: key -> Map(index -> block id), replayed on regeneration
     this.edits = new Map();
+    this.editVersion = 0; // bumps on every edit, so the autosave knows when there is something new
     this.getBlock = this.getBlock.bind(this);
   }
 
@@ -61,6 +62,7 @@ export class World {
     let edits = this.edits.get(key(cx, cz));
     if (!edits) this.edits.set(key(cx, cz), (edits = new Map()));
     edits.set(i, id);
+    this.editVersion++;
     // 受影响区块(含 AO 跨界)立即重建
     const dirty = new Set([key(cx, cz)]);
     if (lx <= 0) dirty.add(key(cx - 1, cz));

@@ -19,6 +19,7 @@ import { Controls } from './controls.js';
 import { Interact } from './interact.js';
 import { Hand } from './hand.js';
 import { UI } from './ui.js';
+import { loadEdits, saveEdits } from './save.js';
 
 const TEST_MODE = location.search.includes('test');
 
@@ -60,6 +61,8 @@ scene.add(hemi);
 const { texture: atlasTexture, canvas: atlasCanvas } = buildAtlas();
 const materials = createMaterials(atlasTexture);
 const world = new World(scene, materials);
+// Block edits from earlier visits come back before any chunk is generated (test runs start clean)
+if (!TEST_MODE) loadEdits(localStorage, world);
 
 const { sky, uniforms: skyU } = createSky();
 scene.add(sky);
@@ -267,6 +270,16 @@ function animate() {
 
   composer.render();
 }
+
+// ---------- 自动存档: 只存玩家改动过的方块 ----------
+let savedVersion = world.editVersion;
+function autosave() {
+  if (TEST_MODE || world.editVersion === savedVersion) return;
+  if (saveEdits(localStorage, world)) savedVersion = world.editVersion;
+}
+setInterval(autosave, 10_000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+window.addEventListener('pagehide', autosave);
 
 pregen();
 animate();
