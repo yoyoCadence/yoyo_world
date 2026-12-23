@@ -65,7 +65,8 @@ export class UI {
       <div class="controls">
         <b>鼠标</b> 视角 · <b>WASD</b> 移动 · <b>Shift</b> 疾跑<br/>
         <b>空格</b> 跳跃 / 空中再按一次展开滑翔 · <b>F</b> 火箭起飞<br/>
-        <b>左键</b> 破坏 · <b>右键</b> 放置 · <b>1-9 / 滚轮</b> 选择方块 · <b>P</b> 拍照<br/>
+        <b>左键</b> 破坏 · <b>右键</b> 放置 · <b>1-9 / 滚轮</b> 选择方块<br/>
+        <b>B</b> 盖一座灯塔 · <b>P</b> 拍照<br/>
         你放置与破坏的方块会自动保存在这个浏览器
       </div>
       <div class="loading">正在生成世界…</div>

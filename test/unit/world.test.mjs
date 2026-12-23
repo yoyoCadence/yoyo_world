@@ -103,3 +103,35 @@ test('photo file names sort by time and are safe on every OS', () => {
   assert.equal(photoFileName(new Date(2026, 0, 5, 7, 3, 9)), 'yoyo-world-20260105-070309.png');
   assert.match(photoFileName(), /^yoyo-world-\d{8}-\d{6}\.png$/);
 });
+
+import { lighthouse, LIGHTHOUSE_RADIUS, LIGHTHOUSE_HEIGHT } from '../../src/prefabs.js';
+import { GLOW } from '../../src/blocks.js';
+
+test('the lighthouse blueprint stays inside its stated footprint and has a lit lantern', () => {
+  const blocks = lighthouse(100, 40, -50);
+  for (const [x, y, z] of blocks) {
+    assert.ok(Math.abs(x - 100) <= LIGHTHOUSE_RADIUS && Math.abs(z + 50) <= LIGHTHOUSE_RADIUS, `(${x},${z}) outside footprint`);
+    assert.ok(y >= 40 && y < 40 + LIGHTHOUSE_HEIGHT, `y=${y} outside height`);
+  }
+  assert.ok(blocks.some(([, , , id]) => id === GLOW));
+  // the doorway at the foot of the tower is open
+  const at = (dx, dy, dz) => blocks.filter(([x, y, z]) => x === 100 + dx && y === 40 + dy && z === -50 + dz).at(-1)?.[3];
+  assert.equal(at(2, 1, 0), AIR);
+  assert.equal(at(-2, 1, 0) !== AIR, true);
+});
+
+test('setBlocks writes a whole build and rebuilds each touched chunk once', () => {
+  const world = new World(scene, []);
+  for (let cz = -1; cz <= 1; cz++) for (let cx = -1; cx <= 1; cx++) world.ensureData(cx, cz);
+  let rebuilds = 0;
+  const original = world.remesh.bind(world);
+  world.remesh = (c) => { rebuilds++; original(c); };
+  for (const c of world.chunks.values()) c.mesh = null; // as if meshed once already
+
+  const build = lighthouse(8, 60, 8); // fits inside chunk (0,0), away from its edges
+  const before = world.editVersion;
+  assert.equal(world.setBlocks(build), build.length);
+  assert.equal(world.editVersion, before + 1);
+  assert.equal(rebuilds, 1);
+  assert.equal(world.getBlock(8, 77, 8), STONE); // the cap
+});
