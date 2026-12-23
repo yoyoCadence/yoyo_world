@@ -96,3 +96,10 @@ test('a damaged or foreign save is ignored instead of crashing the game', () => 
   assert.equal(saveEdits(full, world), false);
   assert.deepEqual(Object.keys(serializeEdits(world).chunks), ['0,0']);
 });
+
+import { photoFileName } from '../../src/photo.js';
+
+test('photo file names sort by time and are safe on every OS', () => {
+  assert.equal(photoFileName(new Date(2026, 0, 5, 7, 3, 9)), 'yoyo-world-20260105-070309.png');
+  assert.match(photoFileName(), /^yoyo-world-\d{8}-\d{6}\.png$/);
+});

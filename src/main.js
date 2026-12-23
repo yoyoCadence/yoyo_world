@@ -20,6 +20,7 @@ import { Interact } from './interact.js';
 import { Hand } from './hand.js';
 import { UI } from './ui.js';
 import { loadEdits, saveEdits } from './save.js';
+import { capturePhoto } from './photo.js';
 
 const TEST_MODE = location.search.includes('test');
 
@@ -111,6 +112,7 @@ const interact = new Interact(world, player, camera, scene);
 const handMaterial = new THREE.MeshBasicMaterial({ map: atlasTexture, vertexColors: true });
 const hand = new Hand(camera, handMaterial);
 
+let photoRequested = false;
 const HOTBAR = [GRASS, DIRT, STONE, SAND, LOG, PLANKS, LEAVES, GLOW, SNOW];
 const ui = new UI(HOTBAR, atlasCanvas);
 interact.selected = HOTBAR[0];
@@ -129,6 +131,7 @@ controls.onKey = (code) => {
     }
   }
   if (code === 'KeyF' && started) player.launch();
+  if (code === 'KeyP' && started) photoRequested = true;
 };
 interact.onPlaceOrBreak = () => hand.swing();
 controls.onLockChange = (locked) => {
@@ -269,6 +272,10 @@ function animate() {
   }
 
   composer.render();
+  if (photoRequested) {
+    photoRequested = false;
+    capturePhoto(renderer.domElement, (name) => ui.flash(name ? `已拍照：${name}` : '拍照失败'));
+  }
 }
 
 // ---------- 自动存档: 只存玩家改动过的方块 ----------

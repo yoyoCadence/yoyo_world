@@ -65,7 +65,7 @@ export class UI {
       <div class="controls">
         <b>鼠标</b> 视角 · <b>WASD</b> 移动 · <b>Shift</b> 疾跑<br/>
         <b>空格</b> 跳跃 / 空中再按一次展开滑翔 · <b>F</b> 火箭起飞<br/>
-        <b>左键</b> 破坏 · <b>右键</b> 放置 · <b>1-9 / 滚轮</b> 选择方块<br/>
+        <b>左键</b> 破坏 · <b>右键</b> 放置 · <b>1-9 / 滚轮</b> 选择方块 · <b>P</b> 拍照<br/>
         你放置与破坏的方块会自动保存在这个浏览器
       </div>
       <div class="loading">正在生成世界…</div>
@@ -117,6 +117,14 @@ export class UI {
   }
 
   setMode(text) { this.modeEl.textContent = text; }
+
+  /** Shows a short message where the block name appears, then fades it out. */
+  flash(text) {
+    this.nameEl.textContent = text;
+    this.nameEl.style.opacity = 1;
+    clearTimeout(this.nameTimer);
+    this.nameTimer = setTimeout(() => { this.nameEl.style.opacity = 0; }, 2200);
+  }
   setUnderwater(b) { this.underwaterEl.style.display = b ? 'block' : 'none'; }
 }
 
